@@ -12,6 +12,7 @@
 
 * [validation] Enable the Validation view with the existing ontology business rules, shared with OWL export.
 * [details] Display direct and inherited references and their target types in separate tables in Entity details.
+* [diagram] [diagram] Display inherited references in relation diagrams as either edges or node compartments, and show super-entity relations as edges.
 
 === Improvements
 
