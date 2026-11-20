@@ -11,6 +11,7 @@
 === New features
 
 * [validation] Enable the Validation view with the existing ontology business rules, shared with OWL export.
+* [details] Display direct and inherited references and their target types in separate tables in Entity details.
 
 === Improvements
 
