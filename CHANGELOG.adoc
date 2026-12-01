@@ -18,3 +18,5 @@
 * Exclude `ontology-model` and `ontology-model-edit` from Maven Checkstyle checks.
 
 === Bug fixes
+
+* Generate the user documentation with a local stylesheet and no external font stylesheets so it can be displayed with stricter content security policy.
