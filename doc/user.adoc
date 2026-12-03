@@ -51,6 +51,8 @@ Tables appear first, under **Table > Entities Table**.
 Under **Diagram**, categories appear in this order: **Ontology Diagram**, **Relations Overview Diagram**, then **Relations Diagram**.
 Empty categories are hidden.
 
+image:views.png[Entity Context Menu, width=500]
+
 Tables, ontology diagrams and relations overview diagrams display their saved names.
 Relations diagrams display the inheritance path of their target entity, from the root to the entity, for example **Root > Parent > Child**.
 
