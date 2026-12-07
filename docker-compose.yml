@@ -17,11 +17,11 @@ services:
       - ontology-postgres-data:/var/lib/postgresql/data
 
   ontology-application:
-    image: ontology-application:2026.6.0
+    image: ontology-application:2026.12.0
     build:
       context: ./backend/ontology-application
       args:
-        ONTOLOGY_VERSION: 2026.6.0
+        ONTOLOGY_VERSION: 2026.12.0
     container_name: ontology-application
     depends_on:
       ontology-postgres:
