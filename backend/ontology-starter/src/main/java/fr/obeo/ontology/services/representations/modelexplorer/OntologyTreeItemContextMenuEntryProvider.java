@@ -73,6 +73,7 @@ public class OntologyTreeItemContextMenuEntryProvider implements ITreeItemContex
         }
         if (treeItem.isHasChildren()) {
             result.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.EXPAND_ALL, "", List.of(), false, List.of()));
+            result.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.COLLAPSE_ALL, "", List.of(), false, List.of()));
         }
         return result;
     }
