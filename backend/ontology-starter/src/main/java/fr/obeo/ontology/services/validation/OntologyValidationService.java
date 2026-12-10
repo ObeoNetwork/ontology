@@ -20,10 +20,10 @@ import java.util.Objects;
 
 import org.eclipse.emf.common.util.BasicDiagnostic;
 import org.eclipse.emf.common.util.Diagnostic;
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.sirius.components.core.api.IEditingContext;
 import org.eclipse.sirius.components.core.api.IValidationService;
 import org.eclipse.sirius.components.emf.services.api.IEMFEditingContext;
-import org.obeonetwork.dsl.entity.Root;
 import org.springframework.stereotype.Service;
 
 /**
@@ -45,8 +45,8 @@ public class OntologyValidationService implements IValidationService {
         if (editingContext instanceof IEMFEditingContext emfEditingContext) {
             return emfEditingContext.getDomain().getResourceSet().getResources().stream()
                     .flatMap(resource -> resource.getContents().stream())
-                    .filter(Root.class::isInstance)
-                    .map(Root.class::cast)
+                    .filter(EObject.class::isInstance)
+                    .map(eObject -> eObject)
                     .flatMap(root -> this.ontologyModelValidation.validate(root).stream()
                             .map(status -> this.toDiagnostic(root, status)))
                     .map(Object.class::cast)
@@ -61,12 +61,12 @@ public class OntologyValidationService implements IValidationService {
         return List.of();
     }
 
-    private Diagnostic toDiagnostic(Root root, ValidationStatus status) {
+    private Diagnostic toDiagnostic(EObject rootObject, ValidationStatus status) {
         int severity = switch (status.severity()) {
             case ERROR -> Diagnostic.ERROR;
             case WARNING -> Diagnostic.WARNING;
             case INFORMATION -> Diagnostic.INFO;
         };
-        return new BasicDiagnostic(severity, IOntologyModelValidation.class.getName(), 0, status.message(), new Object[] { root });
+        return new BasicDiagnostic(severity, IOntologyModelValidation.class.getName(), 0, status.message(), new Object[] { rootObject });
     }
 }

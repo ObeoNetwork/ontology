@@ -14,6 +14,7 @@ import org.eclipse.sirius.components.core.api.IDefaultLabelService;
 import org.eclipse.sirius.components.core.api.ILabelServiceDelegate;
 import org.eclipse.sirius.components.core.api.labels.StyledString;
 import org.eclipse.sirius.components.emf.services.api.IStyledStringConverter;
+import org.obeonetwork.dsl.entity.Entity;
 import org.obeonetwork.dsl.environment.Annotation;
 import org.obeonetwork.dsl.environment.Attribute;
 import org.obeonetwork.dsl.environment.MetaDataContainer;
@@ -49,8 +50,13 @@ public class OntologyLabelServiceDelegate implements ILabelServiceDelegate {
         return this.isEnvironmentObject(object) || this.isOntologyObject(object) || object instanceof PrimitiveType;
     }
 
+    @SuppressWarnings("checkstyle:BooleanExpressionComplexity")
     private boolean isEnvironmentObject(Object object) {
-        return object instanceof MetaDataContainer || object instanceof Annotation || object instanceof Attribute || object instanceof Reference;
+        return object instanceof MetaDataContainer
+                || object instanceof Annotation
+                || object instanceof Entity
+                || object instanceof Attribute
+                || object instanceof Reference;
     }
 
     private boolean isOntologyObject(Object object) {
@@ -60,7 +66,10 @@ public class OntologyLabelServiceDelegate implements ILabelServiceDelegate {
     @Override
     public StyledString getStyledLabel(Object object) {
         StyledString styledString = StyledString.of("");
-        if (object instanceof MetaDataContainer metaDataContainer) {
+        if (object instanceof Entity entity) {
+            String title = Optional.ofNullable(entity.getName()).map(Object::toString).filter(str -> !str.isBlank()).orElse(UNNAMED);
+            styledString = StyledString.of(title);
+        } else if (object instanceof MetaDataContainer) {
             styledString = StyledString.of(COMMENTS);
         } else if (object instanceof Annotation annotation) {
             String title = Optional.ofNullable(annotation.getTitle()).map(Object::toString).filter(str -> !str.isBlank()).orElse(UNNAMED);

@@ -12,8 +12,10 @@
  *******************************************************************************/
 package fr.obeo.ontology.service.validation;
 
+import fr.obeo.ontology.ontologymm.OrganizationInformation;
 import fr.obeo.ontology.service.validation.api.IOntologyModelValidation;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -23,6 +25,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import org.eclipse.emf.ecore.EObject;
+import org.eclipse.sirius.components.core.api.ILabelService;
 import org.obeonetwork.dsl.entity.Entity;
 import org.obeonetwork.dsl.entity.Root;
 import org.obeonetwork.dsl.environment.Annotation;
@@ -42,13 +46,24 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class OntologyModelValidation implements IOntologyModelValidation {
+    private final ILabelService labelService;
 
+    public OntologyModelValidation(ILabelService labelService) {
+        this.labelService = labelService;
+    }
+
+    /**
+     * Severity of the status.
+     */
     public enum Severity {
         ERROR,
         WARNING,
         INFORMATION
     }
 
+    /**
+     * A validation status.
+     */
     public record ValidationStatus(Severity severity, String message) {
 
         public ValidationStatus {
@@ -58,27 +73,66 @@ public class OntologyModelValidation implements IOntologyModelValidation {
     }
 
     @Override
-    public List<ValidationStatus> validate(Root root) {
+    public List<ValidationStatus> validate(EObject rootObject) {
         List<ValidationStatus> statuses = new ArrayList<>();
 
-        if (root == null) {
-            statuses.add(new ValidationStatus(Severity.ERROR, "The ontology root is missing."));
-            return statuses;
-        }
+        if (rootObject instanceof Root root) {
+            List<Entity> entities = collectEntities(root);
+            if (entities.isEmpty()) {
+                statuses.add(new ValidationStatus(Severity.WARNING, "The ontology does not contain any entity."));
+            }
 
-        if (isBlank(root.getName())) {
-            statuses.add(new ValidationStatus(Severity.WARNING, "The ontology root has no name."));
+            validateEntityNames(entities, statuses);
+            entities.forEach(entity -> validateEntity(entity, statuses));
+        } else if (rootObject instanceof OrganizationInformation organizationInformation) {
+            validateBusinessDomain(organizationInformation, statuses);
         }
-
-        List<Entity> entities = collectEntities(root);
-        if (entities.isEmpty()) {
-            statuses.add(new ValidationStatus(Severity.WARNING, "The ontology does not contain any entity."));
-        }
-
-        validateEntityNames(entities, statuses);
-        entities.forEach(entity -> validateEntity(entity, statuses));
 
         return List.copyOf(statuses);
+    }
+
+    private void validateBusinessDomain(OrganizationInformation organizationInformation, List<ValidationStatus> statuses) {
+        Map<String, Integer> occurrencesByName = new HashMap<>();
+        organizationInformation.getBusinessDomains()
+                .forEach(bd -> {
+                    String type = "Functional Area";
+                    checkName(bd, bd.getName(), type, statuses);
+                    checkDescription(bd, bd.getName(), type, statuses);
+                });
+
+        organizationInformation.getDataSources()
+                .forEach(bd -> {
+                    String type = "Data Source";
+                    checkCode(bd, bd.getCode(), type, statuses);
+                    checkName(bd, bd.getName(), type, statuses);
+                    checkDescription(bd, bd.getDescription(), type, statuses);
+                });
+
+        organizationInformation.getDataOwners()
+                .forEach(bd -> {
+                    String type = "Data Owner";
+                    checkCode(bd, bd.getCode(), type, statuses);
+                    checkName(bd, bd.getName(), type, statuses);
+                    checkDescription(bd, bd.getDescription(), type, statuses);
+                });
+    }
+
+    private void checkCode(EObject eObject, String code, String type, List<ValidationStatus> statuses) {
+        if (isBlank(code)) {
+            statuses.add(new ValidationStatus(Severity.ERROR, MessageFormat.format("{0} {1} has no code.", type, getDisplayName(eObject))));
+        }
+    }
+
+    private void checkName(EObject eObject, String name, String type, List<ValidationStatus> statuses) {
+        if (isBlank(name)) {
+            statuses.add(new ValidationStatus(Severity.ERROR, MessageFormat.format("{0} {1} has no name.", type, getDisplayName(eObject))));
+        }
+    }
+
+    private void checkDescription(EObject eObject, String description, String type, List<ValidationStatus> statuses) {
+        if (isBlank(description)) {
+            statuses.add(new ValidationStatus(Severity.WARNING, MessageFormat.format("{0} {1} has no description.", type, getDisplayName(eObject))));
+        }
     }
 
     private void validateEntityNames(List<Entity> entities, List<ValidationStatus> statuses) {
@@ -91,13 +145,16 @@ public class OntologyModelValidation implements IOntologyModelValidation {
 
         occurrencesByName.entrySet().stream()
                 .filter(entry -> entry.getValue() > 1)
-                .forEach(entry -> statuses.add(new ValidationStatus(Severity.ERROR, "Several entities are named '" + entry.getKey() + "'.")));
+                .forEach(entry -> statuses.add(new ValidationStatus(Severity.ERROR, MessageFormat.format("Several entities are named {0}.", entry.getKey()))));
     }
 
     private void validateEntity(Entity entity, List<ValidationStatus> statuses) {
-        String entityName = getDisplayName(entity.getName(), "Unnamed entity");
+        String entityName = getDisplayName(entity);
         if (isBlank(entity.getName())) {
-            statuses.add(new ValidationStatus(Severity.ERROR, "An entity has no name" + getSuperTypesMessage(entity) + "."));
+            statuses.add(new ValidationStatus(Severity.ERROR, MessageFormat.format("An entity has no name: {0}.", getQualifiedName(entity))));
+        }
+        if (isBlank(entity.getDescription())) {
+            statuses.add(new ValidationStatus(Severity.WARNING, MessageFormat.format("Entity {0} has no description.", entityName)));
         }
 
         validateAttributeNames(entity.getOwnedAttributes(), statuses, entityName);
@@ -135,28 +192,34 @@ public class OntologyModelValidation implements IOntologyModelValidation {
     }
 
     private void validateAttribute(String entityName, Attribute attribute, List<ValidationStatus> statuses) {
-        String attributeName = getDisplayName(attribute.getName(), "Unnamed attribute");
+        String attributeName = getDisplayName(attribute);
         if (isBlank(attribute.getName())) {
             statuses.add(new ValidationStatus(Severity.ERROR, "Entity '" + entityName + "' owns an attribute without a name."));
         }
+        if (isBlank(attribute.getDescription())) {
+            statuses.add(new ValidationStatus(Severity.WARNING, MessageFormat.format("Attribute {0} of entity {1} has no description.", attributeName, entityName)));
+        }
         if (attribute.getType() == null) {
-            statuses.add(new ValidationStatus(Severity.WARNING, "Attribute '" + attributeName + "' of entity '" + entityName + "' has no type."));
+            statuses.add(new ValidationStatus(Severity.WARNING, MessageFormat.format("Attribute {0} of entity {1} has no type.", attributeName, entityName)));
         }
         if (attribute.getMultiplicity() == null) {
-            statuses.add(new ValidationStatus(Severity.INFORMATION, "Attribute '" + attributeName + "' of entity '" + entityName + "' has no cardinality."));
+            statuses.add(new ValidationStatus(Severity.INFORMATION, MessageFormat.format("Attribute {0} of entity {1} has no cardinality.", attributeName, entityName)));
         }
     }
 
     private void validateReference(String entityName, Reference reference, List<ValidationStatus> statuses) {
-        String referenceName = getDisplayName(reference.getName(), "Unnamed reference");
+        String referenceName = getDisplayName(reference);
         if (isBlank(reference.getName())) {
             statuses.add(new ValidationStatus(Severity.ERROR, "Entity '" + entityName + "' owns a reference without a name."));
         }
+        if (isBlank(reference.getDescription())) {
+            statuses.add(new ValidationStatus(Severity.WARNING, MessageFormat.format("Reference {0} of entity {1} has no description.", referenceName, entityName)));
+        }
         if (reference.getReferencedType() == null) {
-            statuses.add(new ValidationStatus(Severity.ERROR, "Reference '" + referenceName + "' of entity '" + entityName + "' has no target entity."));
+            statuses.add(new ValidationStatus(Severity.ERROR, MessageFormat.format("Reference {0} of entity {1} has no type.", referenceName, entityName)));
         }
         if (reference.getMultiplicity() == null) {
-            statuses.add(new ValidationStatus(Severity.INFORMATION, "Reference '" + referenceName + "' of entity '" + entityName + "' has no cardinality."));
+            statuses.add(new ValidationStatus(Severity.INFORMATION, MessageFormat.format("Reference {0} of entity {1} has no cardinality.", referenceName, entityName)));
         }
     }
 
@@ -190,26 +253,24 @@ public class OntologyModelValidation implements IOntologyModelValidation {
                 .forEach(entities::add);
     }
 
-    private String getDisplayName(String value, String fallback) {
-        if (isBlank(value)) {
-            return fallback;
-        }
-        return value.trim();
+    private String getDisplayName(Object object) {
+        return "\"" + labelService.getStyledLabel(object).toString() + "\"";
     }
 
-    private String getSuperTypesMessage(Entity entity) {
+    private String getQualifiedName(Entity entity) {
         List<String> superTypeNames = new ArrayList<>();
+        superTypeNames.add(labelService.getStyledLabel(entity).toString());
         Set<StructuredType> visitedSuperTypes = new LinkedHashSet<>();
         StructuredType superType = entity.getSupertype();
         while (superType != null && visitedSuperTypes.add(superType)) {
-            superTypeNames.add(getDisplayName(superType.getName(), "Unnamed super type"));
+            superTypeNames.add(labelService.getStyledLabel(superType).toString());
             superType = superType.getSupertype();
         }
 
         if (superTypeNames.isEmpty()) {
             return "";
         }
-        return ". Super types: " + String.join(", ", superTypeNames);
+        return MessageFormat.format("\"{0}\"", String.join(" > ", superTypeNames));
     }
 
     private boolean isBlank(String value) {

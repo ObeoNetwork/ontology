@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import fr.obeo.ontology.service.validation.OntologyModelValidation;
+import fr.obeo.ontology.services.representations.OntologyLabelServiceDelegate;
 import fr.obeo.ontology.services.validation.OntologyValidationService;
 
 import java.util.List;
@@ -29,7 +30,13 @@ import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
 import org.eclipse.emf.edit.domain.AdapterFactoryEditingDomain;
 import org.eclipse.emf.edit.provider.ComposedAdapterFactory;
 import org.eclipse.sirius.components.core.api.IEditingContext;
+import org.eclipse.sirius.components.core.services.ComposedLabelService;
+import org.eclipse.sirius.components.emf.services.ComposedEMFLabelService;
+import org.eclipse.sirius.components.emf.services.DefaultEMFLabelService;
+import org.eclipse.sirius.components.emf.services.DefaultLabelFeatureProvider;
+import org.eclipse.sirius.components.emf.services.StyledStringConverter;
 import org.eclipse.sirius.web.application.editingcontext.EditingContext;
+import org.eclipse.sirius.web.application.object.services.DefaultLabelService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.obeonetwork.dsl.entity.EntityFactory;
@@ -43,7 +50,10 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
  *
  * @author lfasani
  */
-@SpringJUnitConfig(classes = { OntologyModelValidation.class, OntologyValidationService.class })
+@SuppressWarnings("checkstyle:Indentation")
+@SpringJUnitConfig(classes = { OntologyModelValidation.class, OntologyValidationService.class,
+        ComposedLabelService.class, OntologyLabelServiceDelegate.class, DefaultLabelService.class,
+        ComposedEMFLabelService.class, DefaultEMFLabelService.class, DefaultLabelFeatureProvider.class, StyledStringConverter.class })
 public class OntologyValidationServiceTests {
 
     @Autowired
@@ -80,9 +90,12 @@ public class OntologyValidationServiceTests {
                     .map(Diagnostic.class::cast)
                     .extracting(Diagnostic::getSeverity, Diagnostic::getMessage)
                     .containsExactly(
-                            tuple(Diagnostic.WARNING, "Attribute 'age' of entity 'Person' has no type."),
-                            tuple(Diagnostic.ERROR, "Reference 'parent' of entity 'Person' has no target entity."),
-                            tuple(Diagnostic.INFO, "An annotation of entity 'Person' should have both a title and a body."));
+                            tuple(Diagnostic.WARNING, "Entity \"Person\" has no description."),
+                            tuple(Diagnostic.WARNING, "Attribute \"age\" of entity \"Person\" has no description."),
+                            tuple(Diagnostic.WARNING, "Attribute \"age\" of entity \"Person\" has no type."),
+                            tuple(Diagnostic.WARNING, "Reference \"parent\" of entity \"Person\" has no description."),
+                            tuple(Diagnostic.ERROR, "Reference \"parent\" of entity \"Person\" has no type."),
+                            tuple(Diagnostic.INFO, "An annotation of entity '\"Person\"' should have both a title and a body."));
         } finally {
             editingContext.dispose();
         }
@@ -114,8 +127,10 @@ public class OntologyValidationServiceTests {
                     .map(Diagnostic.class::cast)
                     .extracting(Diagnostic::getSeverity, Diagnostic::getMessage)
                     .containsExactly(
-                            tuple(Diagnostic.ERROR, "An entity has no name."),
-                            tuple(Diagnostic.WARNING, "The ontology does not contain any entity."));
+                            tuple(Diagnostic.ERROR, "An entity has no name: \"(unnamed)\"."),
+                            tuple(Diagnostic.WARNING, "Entity \"(unnamed)\" has no description."),
+                            tuple(Diagnostic.WARNING, "The ontology does not contain any entity."),
+                            tuple(Diagnostic.WARNING, "Entity \"Valid\" has no description."));
         } finally {
             editingContext.dispose();
         }

@@ -10,7 +10,7 @@
 
 === New features
 
-* Enable the Validation view with the existing ontology business rules, shared with OWL export.
+* [validation] Enable the Validation view with the existing ontology business rules, shared with OWL export.
 
 === Improvements
 
