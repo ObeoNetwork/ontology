@@ -20,21 +20,21 @@ import org.eclipse.sirius.components.forms.tests.graphql.EditTextfieldMutationRu
 import org.springframework.stereotype.Service;
 
 /**
- * Executes root name edits through the existing form mutation.
+ * Executes entity name edits through the existing form mutation.
  *
  * @author lfasani
  */
 @Service
-public class EditValidationRootNameExecutor {
+public class EditValidationEntityNameExecutor {
 
     private final EditTextfieldMutationRunner editTextfieldMutationRunner;
 
-    public EditValidationRootNameExecutor(EditTextfieldMutationRunner editTextfieldMutationRunner) {
+    public EditValidationEntityNameExecutor(EditTextfieldMutationRunner editTextfieldMutationRunner) {
         this.editTextfieldMutationRunner = Objects.requireNonNull(editTextfieldMutationRunner);
     }
 
-    public EditValidationRootNameAssert execute(String editingContextId, String formId, String textfieldId, String value) {
+    public EditValidationEntityNameAssert execute(String editingContextId, String formId, String textfieldId, String value) {
         var input = new EditTextfieldInput(UUID.randomUUID(), editingContextId, formId, textfieldId, value);
-        return new EditValidationRootNameAssert(this.editTextfieldMutationRunner.run(input));
+        return new EditValidationEntityNameAssert(this.editTextfieldMutationRunner.run(input));
     }
 }

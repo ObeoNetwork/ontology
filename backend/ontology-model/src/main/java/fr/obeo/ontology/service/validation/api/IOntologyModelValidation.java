@@ -16,7 +16,7 @@ import fr.obeo.ontology.service.validation.OntologyModelValidation.ValidationSta
 
 import java.util.List;
 
-import org.obeonetwork.dsl.entity.Root;
+import org.eclipse.emf.ecore.EObject;
 
 /**
  * Provides the business validation of an ontology model.
@@ -26,5 +26,5 @@ import org.obeonetwork.dsl.entity.Root;
  */
 public interface IOntologyModelValidation {
 
-    List<ValidationStatus> validate(Root root);
+    List<ValidationStatus> validate(EObject root);
 }

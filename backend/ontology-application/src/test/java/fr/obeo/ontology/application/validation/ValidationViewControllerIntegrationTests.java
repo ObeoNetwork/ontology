@@ -53,7 +53,7 @@ import reactor.test.StepVerifier;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class ValidationViewControllerIntegrationTests extends AbstractIntegrationTests {
 
-    private static final String ROOT_NAME_WARNING = "The ontology root has no name.";
+    private static final String ENTITY_NAME_ERROR = "An entity has no name: \"(unnamed)\".";
 
     @Autowired
     private IGivenInitialServerState givenInitialServerState;
@@ -68,7 +68,7 @@ public class ValidationViewControllerIntegrationTests extends AbstractIntegratio
     private RepresentationIdBuilder representationIdBuilder;
 
     @Autowired
-    private EditValidationRootNameExecutor editValidationRootNameExecutor;
+    private EditValidationEntityNameExecutor editValidationEntityNameExecutor;
 
     @BeforeEach
     public void beforeEach() {
@@ -77,12 +77,12 @@ public class ValidationViewControllerIntegrationTests extends AbstractIntegratio
 
     @Test
     @GivenAnOntologyApplicationServer
-    @DisplayName("Given an ontology, when its name is removed and restored, then Validation publishes and removes the warning")
-    public void givenOntologyWhenNameRemovedAndRestoredThenValidationPublishesAndRemovesWarning() {
+    @DisplayName("Given an entity, when its name is removed and restored, then Validation publishes and removes the error")
+    public void givenEntityWhenNameRemovedAndRestoredThenValidationPublishesAndRemovesError() {
         var editingContextId = OntologyProjectIdentifiers.ONTOLOGY_PROJECT_EDITING_CONTEXT_ID;
         var validationInput = new ValidationEventInput(UUID.randomUUID(), editingContextId, this.representationIdBuilder.buildValidationRepresentationId());
         var validationFlux = this.validationEventSubscriptionRunner.run(validationInput).flux();
-        var detailsId = this.representationIdBuilder.buildDetailsRepresentationId(List.of(OntologyProjectIdentifiers.ONTOLOGY_ROOT_ID));
+        var detailsId = this.representationIdBuilder.buildDetailsRepresentationId(List.of(OntologyProjectIdentifiers.ONTOLOGY_CORE_ENTITY_ID));
         var detailsInput = new DetailsEventInput(UUID.randomUUID(), editingContextId, detailsId);
         var detailsFlux = this.detailsEventSubscriptionRunner.run(detailsInput).flux().filter(FormRefreshedEventPayload.class::isInstance);
         var formId = new AtomicReference<String>();
@@ -105,24 +105,24 @@ public class ValidationViewControllerIntegrationTests extends AbstractIntegratio
                         assertThat(originalName.get()).isNotBlank();
                     });
                     assertThat(payloads).filteredOn(ValidationRefreshedEventPayload.class::isInstance).singleElement()
-                            .satisfies(payload -> this.assertRootNameWarning(payload, false));
+                            .satisfies(payload -> this.assertEntityNameError(payload, false));
                 })
-                .then(() -> this.editValidationRootNameExecutor.execute(editingContextId, formId.get(), textfieldId.get(), "").isSuccess())
-                .consumeNextWith(payload -> this.assertRootNameWarning(payload, true))
-                .then(() -> this.editValidationRootNameExecutor.execute(editingContextId, formId.get(), textfieldId.get(), originalName.get()).isSuccess())
-                .consumeNextWith(payload -> this.assertRootNameWarning(payload, false))
+                .then(() -> this.editValidationEntityNameExecutor.execute(editingContextId, formId.get(), textfieldId.get(), "").isSuccess())
+                .consumeNextWith(payload -> this.assertEntityNameError(payload, true))
+                .then(() -> this.editValidationEntityNameExecutor.execute(editingContextId, formId.get(), textfieldId.get(), originalName.get()).isSuccess())
+                .consumeNextWith(payload -> this.assertEntityNameError(payload, false))
                 .thenCancel()
                 .verify(Duration.ofSeconds(20));
     }
 
-    private void assertRootNameWarning(Object payload, boolean expected) {
+    private void assertEntityNameError(Object payload, boolean expected) {
         assertThat(payload).isInstanceOf(ValidationRefreshedEventPayload.class);
         var diagnostics = ((ValidationRefreshedEventPayload) payload).validation().getDiagnostics();
-        var warnings = diagnostics.stream().filter(diagnostic -> ROOT_NAME_WARNING.equals(diagnostic.getMessage())).toList();
+        var errors = diagnostics.stream().filter(diagnostic -> ENTITY_NAME_ERROR.equals(diagnostic.getMessage())).toList();
         if (expected) {
-            assertThat(warnings).singleElement().satisfies(diagnostic -> assertThat(diagnostic.getKind()).isEqualTo("Warning"));
+            assertThat(errors).singleElement().satisfies(diagnostic -> assertThat(diagnostic.getKind()).isEqualTo("Error"));
         } else {
-            assertThat(warnings).isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 }
