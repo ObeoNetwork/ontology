@@ -71,10 +71,7 @@ public class OntologyTreeItemContextMenuEntryProvider implements ITreeItemContex
             result.addAll(this.getDocumentContextMenuEntries(emfEditingContext, treeItem));
             result.addAll(this.getObjectContextMenuEntries(emfEditingContext, treeItem));
         }
-        if (treeItem.isHasChildren()) {
-            result.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.EXPAND_ALL, "", List.of(), false, List.of()));
-            result.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.COLLAPSE_ALL, "", List.of(), false, List.of()));
-        }
+
         return result;
     }
 
@@ -98,7 +95,14 @@ public class OntologyTreeItemContextMenuEntryProvider implements ITreeItemContex
                 .filter(object -> object instanceof Namespace || object instanceof Entity)
                 .filter(object -> !this.readOnlyObjectPredicate.test(object))
                 .map(object -> {
-                    return List.of(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.NEW_REPRESENTATION, "", List.of(), false, List.of()));
+                    var ctxMenus = new ArrayList<>();
+                    // there can be too many entities so we limit the expand/collapse all to entities
+                    if (treeItem.isHasChildren() && object instanceof Entity) {
+                        ctxMenus.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.EXPAND_ALL, "", List.of(), false, List.of()));
+                        ctxMenus.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.COLLAPSE_ALL, "", List.of(), false, List.of()));
+                    }
+                    ctxMenus.add(new SingleClickTreeItemContextMenuEntry(ExplorerTreeItemContextMenuEntryProvider.NEW_REPRESENTATION, "", List.of(), false, List.of()));
+                    return ctxMenus;
                 })
                 .stream().flatMap(list -> list.stream())
                 .map(ITreeItemContextMenuEntry.class::cast)
