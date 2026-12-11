@@ -16,6 +16,7 @@
 
 === Improvements
 
+* [diagram] Always display inherited references compartment in Relations and Relations Overview diagrams, and move Expand/Collapse onto the Attributes compartment.
 * [explorer] Add "Collapse all" contextual menu action in explorer
 * Display diagrams and tables of the project in Views view.
 * Run the shared Checkstyle configuration on main and test Java sources during Maven's verify phase.

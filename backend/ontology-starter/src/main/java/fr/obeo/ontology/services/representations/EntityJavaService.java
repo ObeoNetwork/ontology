@@ -32,6 +32,7 @@ import org.eclipse.sirius.components.core.api.IEditService;
 import org.eclipse.sirius.components.core.api.IEditingContext;
 import org.eclipse.sirius.components.core.api.IFeedbackMessageService;
 import org.eclipse.sirius.components.core.api.IIdentityService;
+import org.eclipse.sirius.components.core.api.ILabelService;
 import org.eclipse.sirius.components.core.api.IObjectSearchService;
 import org.eclipse.sirius.components.diagrams.Diagram;
 import org.eclipse.sirius.components.diagrams.Node;
@@ -74,11 +75,15 @@ public class EntityJavaService {
 
     private final IObjectSearchService objectSearchService;
 
-    public EntityJavaService(IEditService editService, FeedbackMessageService feedbackMessageService, IIdentityService identityService, IObjectSearchService objectSearchService) {
+    private final ILabelService labelService;
+
+    public EntityJavaService(IEditService editService, FeedbackMessageService feedbackMessageService, IIdentityService identityService, IObjectSearchService objectSearchService,
+            ILabelService labelService) {
         this.editService = Objects.requireNonNull(editService);
         this.feedbackMessageService = Objects.requireNonNull(feedbackMessageService);
         this.identityService = Objects.requireNonNull(identityService);
         this.objectSearchService = Objects.requireNonNull(objectSearchService);
+        this.labelService = Objects.requireNonNull(labelService);
     }
 
     public void dropEntityInContainer(Entity droppedElement, Node targetNode, DiagramContext diagramContext) {
@@ -196,6 +201,16 @@ public class EntityJavaService {
                 .map(Entity.class::cast)
                 .filter(entity -> entity.eResource() != null)
                 .toList();
+    }
+
+    public List<Entity> getSuperEntities(Entity entity) {
+        List<Entity> superTypes = new ArrayList<>();
+        StructuredType supertype = entity.getSupertype();
+        while (supertype instanceof Entity superEntity) {
+            superTypes.add(superEntity);
+            supertype = superEntity.getSupertype();
+        }
+        return superTypes;
     }
 
     public Entity createSubEntity(Entity entity, String name) {
@@ -398,6 +413,19 @@ public class EntityJavaService {
         String name = Optional.ofNullable(attribute.getName()).filter(s -> !s.isBlank()).orElse(UNNAMED);
         var attributeType = attribute.getType() != null ? "" : " : undefined";
         return name + attributeType;
+    }
+
+    public String getFullReferenceItemLabel(Reference reference) {
+        String targetLabel = Optional.ofNullable(reference.getReferencedType())
+                .map(target -> this.labelService.getStyledLabel(target).toString()).orElse("undefined");
+        return getPartialReferenceLabel(reference) + " \u2192 " + targetLabel;
+    }
+
+    public String getPartialReferenceLabel(Reference reference) {
+        String ownerLabel = Optional.ofNullable(reference.getContainingType())
+                .map(owner -> this.labelService.getStyledLabel(owner).toString()).orElse(UNNAMED);
+        String referenceName = Optional.ofNullable(reference.getName()).filter(name -> !name.isBlank()).orElse(UNNAMED);
+        return ownerLabel + " \u2014 " + referenceName;
     }
 
     public <T> Stream<T> objectsReferencingEntity(Entity coreObject, EStructuralFeature feature, Class<T> clazz) {
