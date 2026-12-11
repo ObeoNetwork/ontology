@@ -17,6 +17,7 @@ import org.eclipse.sirius.components.collaborative.diagrams.api.IActionHandler;
 import org.eclipse.sirius.components.core.api.IEditingContext;
 import org.eclipse.sirius.components.diagrams.CollapsingState;
 import org.eclipse.sirius.components.diagrams.IDiagramElement;
+import org.eclipse.sirius.components.diagrams.Node;
 import org.eclipse.sirius.components.diagrams.events.UpdateCollapsingStateEvent;
 import org.eclipse.sirius.components.representations.IStatus;
 import org.eclipse.sirius.components.representations.Success;
@@ -37,7 +38,7 @@ public class ExpandCollapseActionHandler implements IActionHandler {
 
     @Override
     public IStatus handle(IEditingContext editingContext, DiagramContext diagramContext, IDiagramElement diagramElement, String actionId) {
-        if (diagramContext.diagram().getNodes().stream().anyMatch(node -> node.getId().equals(diagramElement.getId()) && node.getCollapsingState() == CollapsingState.COLLAPSED)) {
+        if (diagramElement instanceof Node node && node.getCollapsingState() == CollapsingState.COLLAPSED) {
             diagramContext.diagramEvents().add(new UpdateCollapsingStateEvent(diagramElement.getId(), CollapsingState.EXPANDED));
         } else {
             diagramContext.diagramEvents().add(new UpdateCollapsingStateEvent(diagramElement.getId(), CollapsingState.COLLAPSED));

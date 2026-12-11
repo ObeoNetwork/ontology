@@ -14,6 +14,7 @@ package fr.obeo.ontology.services.representations.diagrams;
 
 import fr.obeo.ontology.services.representations.EntityJavaService;
 
+import java.text.MessageFormat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,7 @@ import org.eclipse.sirius.components.collaborative.diagrams.DiagramContext;
 import org.eclipse.sirius.components.core.api.IEditingContext;
 import org.eclipse.sirius.components.core.api.IIdentityService;
 import org.eclipse.sirius.components.core.api.IObjectSearchService;
+import org.eclipse.sirius.components.diagrams.CollapsingState;
 import org.eclipse.sirius.components.diagrams.Node;
 import org.eclipse.sirius.components.diagrams.ViewCreationRequest;
 import org.obeonetwork.dsl.entity.Entity;
@@ -36,7 +38,9 @@ import org.obeonetwork.dsl.environment.Reference;
  */
 public class DiagramJavaService {
     private final EntityJavaService entityJavaService;
+
     private final IObjectSearchService objectSearchService;
+
     private final IIdentityService identityService;
 
     public DiagramJavaService(EntityJavaService entityJavaService, IObjectSearchService objectSearchService, IIdentityService identityService) {
@@ -87,12 +91,85 @@ public class DiagramJavaService {
      */
     public List<Entity> getInheritedReferenceEdgeSourceInDiagram(Reference reference, DiagramContext diagramContext) {
         Set<String> nodeTargetObjectIds = getCurrentEntityIdsInDiagram(diagramContext);
+        return getInheritedReferenceEdgeSourceInDiagram(reference, nodeTargetObjectIds);
+    }
+
+    /**
+     * Returns the first represented sub-entities on each inheritance branch of the reference source, only when the source itself is not represented.
+     */
+    private List<Entity> getInheritedReferenceEdgeSourceInDiagram(Reference reference, Set<String> nodeTargetObjectIds) {
         if (reference.getContainingType() instanceof Entity entity && !nodeTargetObjectIds.contains(this.identityService.getId(entity))) {
             return this.entityJavaService.getSubEntities(entity).stream()
                     .flatMap(subEntity -> this.searchEntitiesFromSubTypes(subEntity, nodeTargetObjectIds).stream())
                     .toList();
         }
         return List.of();
+    }
+
+    public List<Reference> getInheritedReferencesNotDisplayedBySuperEntityNode(Entity entity, DiagramContext diagramContext) {
+        Set<String> nodeTargetObjectIds = getCurrentEntityIdsInDiagram(diagramContext);
+
+        return getInheritedReferencesNotDisplayedBySuperEntityNode(entity, nodeTargetObjectIds);
+    }
+
+    public List<Reference> getInheritedReferencesNotDisplayedBySuperEntityNodeForSynchronizedDiagram(Entity entity, DiagramContext diagramContext, IEditingContext editingContext) {
+        Set<String> nodeTargetObjectIds = objectSearchService.getObject(editingContext, diagramContext.diagram().getTargetObjectId())
+                .filter(Entity.class::isInstance)
+                .map(Entity.class::cast)
+                .map(diagramEntity -> {
+                    return entityJavaService.getEntitiesRelatedToEntityReferences(diagramEntity).stream()
+                            .map(identityService::getId)
+                            .collect(Collectors.toSet());
+                })
+                .orElse(Set.of());
+
+        return getInheritedReferencesNotDisplayedBySuperEntityNode(entity, nodeTargetObjectIds);
+    }
+
+    private List<Reference> getInheritedReferencesNotDisplayedBySuperEntityNode(Entity entity, Set<String> nodeTargetObjectIds) {
+        List<String> superTypesIds = entityJavaService.getSuperEntities(entity).stream().map(identityService::getId).toList();
+        return entityJavaService.getInheritedReferences(entity).stream()
+                .filter(reference -> {
+                    String owningEntityId = identityService.getId(reference.getContainingType());
+                    boolean owningTypeNotPresent = !nodeTargetObjectIds.contains(owningEntityId);
+
+                    boolean subTypeOfOwningTypeNotPresent = superTypesIds.stream()
+                            .takeWhile(superTypeId -> !superTypeId.equals(owningEntityId))
+                            .noneMatch(nodeTargetObjectIds::contains);
+
+                    boolean targetNodeIsNotPresent = !nodeTargetObjectIds.contains(identityService.getId(reference.getReferencedType()));
+
+                    return owningTypeNotPresent && subTypeOfOwningTypeNotPresent && targetNodeIsNotPresent;
+                })
+                .toList();
+    }
+
+    public List<Reference> getDirectReferencesNotDisplayedAsEdge(Entity entity, DiagramContext diagramContext) {
+        Set<String> nodeTargetObjectIds = getCurrentEntityIdsInDiagram(diagramContext);
+
+        return getDirectReferencesNotDisplayedAsEdge(entity, nodeTargetObjectIds);
+    }
+
+    public List<Reference> getDirectReferencesNotDisplayedAsEdgeForSynchronizedDiagram(Entity entity, DiagramContext diagramContext, IEditingContext editingContext) {
+        Set<String> nodeTargetObjectIds = objectSearchService.getObject(editingContext, diagramContext.diagram().getTargetObjectId())
+                .filter(Entity.class::isInstance)
+                .map(Entity.class::cast)
+                .map(diagramEntity -> {
+                    return entityJavaService.getEntitiesRelatedToEntityReferences(diagramEntity).stream()
+                            .map(identityService::getId)
+                            .collect(Collectors.toSet());
+
+                })
+                .orElse(Set.of());
+        return getDirectReferencesNotDisplayedAsEdge(entity, nodeTargetObjectIds);
+    }
+
+    private List<Reference> getDirectReferencesNotDisplayedAsEdge(Entity entity, Set<String> nodeTargetObjectIds) {
+        return entity.getOwnedReferences().stream()
+                .filter(reference -> {
+                    return !nodeTargetObjectIds.contains(identityService.getId(reference.getReferencedType()));
+                })
+                .toList();
     }
 
     private List<Entity> searchEntitiesFromSubTypes(Entity entity, Set<String> nodeTargetObjectIds) {
@@ -103,5 +180,13 @@ public class DiagramJavaService {
         return this.entityJavaService.getSubEntities(entity).stream()
                 .flatMap(subEntity -> this.searchEntitiesFromSubTypes(subEntity, nodeTargetObjectIds).stream())
                 .toList();
+    }
+
+    public String getAttributesContainerLabel(Entity entity, CollapsingState collapsingState) {
+        if (CollapsingState.COLLAPSED.equals(collapsingState)) {
+            return MessageFormat.format("Attributes ({0})", entity.getOwnedAttributes().size());
+        } else {
+            return "Attributes";
+        }
     }
 }

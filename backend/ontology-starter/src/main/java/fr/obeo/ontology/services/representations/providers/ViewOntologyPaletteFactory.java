@@ -32,6 +32,8 @@ public class ViewOntologyPaletteFactory {
 
     public static final String COLOR_TRANSPARENT = "color_transparent";
 
+    public static final String INHERITED_REFERENCE_TEXT = "inherited reference text";
+
     static final String BLUE_ITALIC_TEXT_STYLE_NAME = "blue italic";
 
     static final String BLUE_BOLD_TEXT_STYLE_NAME = "blue bold";
@@ -48,6 +50,7 @@ public class ViewOntologyPaletteFactory {
                 .name("Ontology Color Palette")
                 .colors(
                         this.fixedColor(BLUE_GREY, "#E6F1FA"),
+                        this.fixedColor(INHERITED_REFERENCE_TEXT, "#616161"),
                         this.fixedColor(COLOR_TRANSPARENT, "transparent"))
                 .build()
         );

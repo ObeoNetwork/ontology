@@ -12,8 +12,7 @@
  *******************************************************************************/
 package fr.obeo.ontology.services.representations.diagrams.handlers;
 
-import fr.obeo.ontology.services.representations.diagrams.relations.nodes.EntitySynchronizedNodeDescriptionProvider;
-import fr.obeo.ontology.services.representations.diagrams.relationsoverview.nodes.EntityUnsynchronizedNodeDescriptionProvider;
+import fr.obeo.ontology.services.representations.diagrams.AbstractRelationsNodeDescriptionProvider;
 import fr.obeo.ontology.services.representations.providers.ViewRelationsDiagramDescriptionProvider;
 import fr.obeo.ontology.services.representations.providers.ViewRelationsOverviewDiagramDescriptionProvider;
 
@@ -51,7 +50,7 @@ public class ExpandCollapseNodeAction implements IActionsProvider {
         var diagramLabel = diagramDescription.getLabel();
         var isRelationsDiagram = diagramLabel.equals(ViewRelationsDiagramDescriptionProvider.RELATIONS_DIAGRAM_NAME)
                 || diagramLabel.equals(ViewRelationsOverviewDiagramDescriptionProvider.RELATIONS_OVERVIEW_DIAGRAM_NAME);
-        return isRelationsDiagram && diagramElement instanceof Node node && this.isRelationsDiagramEntityNode(node, editingContext);
+        return isRelationsDiagram && diagramElement instanceof Node node && this.isAttributesContainer(node, editingContext);
     }
 
     @Override
@@ -66,11 +65,9 @@ public class ExpandCollapseNodeAction implements IActionsProvider {
         return List.of(new Action(EXPAND_COLLAPSE_ACTION_ID, iconPath, tooltip));
     }
 
-    private boolean isRelationsDiagramEntityNode(Node node, IEditingContext editingContext) {
+    private boolean isAttributesContainer(Node node, IEditingContext editingContext) {
         return this.viewDiagramDescriptionSearchService.findViewNodeDescriptionById(editingContext, node.getDescriptionId())
-                .filter(nodeDescription ->
-                        EntitySynchronizedNodeDescriptionProvider.ENTITY_SYNCHRONIZED_NODE_NAME.equals(nodeDescription.getName())
-                                || EntityUnsynchronizedNodeDescriptionProvider.ENTITY_UNSYNCHRONIZED_NODE_NAME.equals(nodeDescription.getName()))
+                .filter(nodeDescription -> AbstractRelationsNodeDescriptionProvider.ATTRIBUTE_CONTAINER_NODE.equals(nodeDescription.getName()))
                 .isPresent();
     }
 }

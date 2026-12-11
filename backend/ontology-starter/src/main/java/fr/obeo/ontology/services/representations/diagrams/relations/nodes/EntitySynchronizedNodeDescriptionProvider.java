@@ -44,6 +44,13 @@ public class EntitySynchronizedNodeDescriptionProvider extends AbstractRelations
     @Override
     public NodeDescription create() {
         var attributeContainerNodeDescription = this.attributesContainerNodeDescription(this.colorProvider);
+        var referencesContainerNodeDescription = this.containerNodeDescription(INHERITED_REFERENCE_CONTAINER_NODE, "References",
+                new NodeDescription[] { this.directReferenceItemNodeDescription("aql:self.getDirectReferencesNotDisplayedAsEdgeForSynchronizedDiagram(diagramContext, editingContext)"),
+                        this.inheritedReferenceItemNodeDescription("aql:self.getInheritedReferencesNotDisplayedBySuperEntityNodeForSynchronizedDiagram(diagramContext, editingContext)") },
+                colorProvider);
+        referencesContainerNodeDescription.setPreconditionExpression(
+                "aql:self.getInheritedReferencesNotDisplayedBySuperEntityNodeForSynchronizedDiagram(diagramContext, editingContext)->concat(self.getDirectReferencesNotDisplayedAsEdgeForSynchronizedDiagram(diagramContext, editingContext))->notEmpty()");
+
         var entityNodePalette = this.createEntityNodePaletteBuilder().build();
 
         return this.diagramBuilderHelper.newNodeDescription()
@@ -57,9 +64,9 @@ public class EntitySynchronizedNodeDescriptionProvider extends AbstractRelations
                 .defaultWidthExpression(String.valueOf(DEFAULT_ENTITY_NODE_HEIGHT))
                 .defaultHeightExpression(String.valueOf(DEFAULT_ENTITY_NODE_WIDTH))
                 .palette(entityNodePalette)
-                .isCollapsedByDefaultExpression("aql:true")
-                .collapsible(true)
-                .childrenDescriptions(attributeContainerNodeDescription)
+                .isCollapsedByDefaultExpression("aql:false")
+                .collapsible(false)
+                .childrenDescriptions(referencesContainerNodeDescription, attributeContainerNodeDescription)
                 .build();
     }
 

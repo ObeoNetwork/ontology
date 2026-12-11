@@ -48,6 +48,14 @@ public class EntityUnsynchronizedNodeDescriptionProvider extends AbstractRelatio
     public NodeDescription create() {
         var attributeContainerNodeDescription = this.attributesContainerNodeDescription(this.colorProvider);
 
+        // The following AQL services does not rely on the nodes present in the diagram because they are not up to date with the model
+        // contrary to the equivalent for unsynchronized diagram where deleted or created node are taken from the diagram events.
+        var referencesContainerNodeDescription = this.containerNodeDescription(INHERITED_REFERENCE_CONTAINER_NODE, "References",
+                new NodeDescription[] { this.directReferenceItemNodeDescription("aql:self.getDirectReferencesNotDisplayedAsEdge(diagramContext)"),
+                        this.inheritedReferenceItemNodeDescription("aql:self.getInheritedReferencesNotDisplayedBySuperEntityNode(diagramContext)") }, colorProvider);
+        referencesContainerNodeDescription.setPreconditionExpression(
+                "aql:self.getInheritedReferencesNotDisplayedBySuperEntityNode(diagramContext)->concat(self.getDirectReferencesNotDisplayedAsEdge(diagramContext))->notEmpty()");
+
         return this.diagramBuilderHelper.newNodeDescription()
                 .name(ENTITY_UNSYNCHRONIZED_NODE_NAME)
                 .domainType(ENTITY_ENTITY)
@@ -57,9 +65,9 @@ public class EntityUnsynchronizedNodeDescriptionProvider extends AbstractRelatio
                 .insideLabel(this.entityInsideLabelDescription())
                 .defaultWidthExpression(String.valueOf(DEFAULT_ENTITY_NODE_HEIGHT))
                 .defaultHeightExpression(String.valueOf(DEFAULT_ENTITY_NODE_WIDTH))
-                .isCollapsedByDefaultExpression("aql:true")
-                .collapsible(true)
-                .childrenDescriptions(attributeContainerNodeDescription)
+                .isCollapsedByDefaultExpression("aql:false")
+                .collapsible(false)
+                .childrenDescriptions(referencesContainerNodeDescription, attributeContainerNodeDescription)
                 .build();
     }
 

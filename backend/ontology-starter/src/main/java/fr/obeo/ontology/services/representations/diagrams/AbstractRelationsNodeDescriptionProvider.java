@@ -45,6 +45,12 @@ public abstract class AbstractRelationsNodeDescriptionProvider extends AbstractD
 
     public static final String ATTRIBUTE_CONTAINER_NODE = "AttributeContainerNode";
 
+    public static final String INHERITED_REFERENCE_ITEM_NODE = "InheritedReferenceItemNode";
+
+    public static final String INHERITED_REFERENCE_CONTAINER_NODE = "InheritedReferenceContainerNode";
+
+    private static final String AQL_TRUE = "aql:true";
+
     protected final ViewBuilders viewBuilderHelper = new ViewBuilders();
 
     private final DiagramBuilders diagramBuilderHelper = new DiagramBuilders();
@@ -125,8 +131,8 @@ public abstract class AbstractRelationsNodeDescriptionProvider extends AbstractD
     private NodeDescription attributeItemNodeDescription() {
         var attributeInsideLabelStyle = new DiagramBuilders()
                 .newInsideLabelStyle()
-                .fontSize(12)
-                .showIconExpression("aql:true")
+                .fontSize(8)
+                .showIconExpression(AQL_TRUE)
                 .borderSize(0)
                 .build();
 
@@ -151,29 +157,87 @@ public abstract class AbstractRelationsNodeDescriptionProvider extends AbstractD
     }
 
     protected NodeDescription attributesContainerNodeDescription(IColorProvider colorProvider) {
-        var attributeItemNodeDescription = this.attributeItemNodeDescription();
+        var container = this.containerNodeDescription(ATTRIBUTE_CONTAINER_NODE, "aql:self.getAttributesContainerLabel(collapsingState)", new NodeDescription[] { this.attributeItemNodeDescription() },
+                colorProvider);
 
-        var containerInsideLabelStyle = new DiagramBuilders()
-                .newInsideLabelStyle()
-                .fontSize(13)
+        container.setCollapsible(true);
+        container.setIsCollapsedByDefaultExpression(AQL_TRUE);
+        container.setPreconditionExpression("aql:self.getEntityAttributes()->notEmpty()");
+        return container;
+    }
+
+    protected NodeDescription directReferenceItemNodeDescription(String semanticCandidateExpression) {
+        var labelStyle = this.diagramBuilderHelper.newInsideLabelStyle()
+                .fontSize(8)
+                .italic(false)
+                .showIconExpression(AQL_TRUE)
                 .borderSize(0)
-                .italic(true)
-                .headerSeparatorDisplayMode(HeaderSeparatorDisplayMode.NEVER)
-                .withHeader(true)
-                .showIconExpression("aql:false")
                 .build();
 
+        var label = this.diagramBuilderHelper.newInsideLabelDescription()
+                .labelExpression("aql:self.getFullReferenceItemLabel()")
+                .textAlign(LabelTextAlign.LEFT)
+                .position(InsideLabelPosition.MIDDLE_LEFT)
+                .style(labelStyle)
+                .overflowStrategy(LabelOverflowStrategy.WRAP)
+                .build();
+
+        return this.diagramBuilderHelper.newNodeDescription()
+                .name(INHERITED_REFERENCE_ITEM_NODE)
+                .domainType(ENVIRONMENT_REFERENCE)
+                .synchronizationPolicy(SynchronizationPolicy.SYNCHRONIZED)
+                .semanticCandidatesExpression(semanticCandidateExpression)
+                .insideLabel(label)
+                .style(this.diagramBuilderHelper.newIconLabelNodeStyleDescription().build())
+                .build();
+    }
+
+    protected NodeDescription inheritedReferenceItemNodeDescription(String semanticCandidateExpression) {
+        var labelStyle = this.diagramBuilderHelper.newInsideLabelStyle()
+                .fontSize(8)
+                .italic(true)
+                .showIconExpression(AQL_TRUE)
+                .borderSize(0)
+                .build();
+
+        var label = this.diagramBuilderHelper.newInsideLabelDescription()
+                .labelExpression("aql:self.getFullReferenceItemLabel()")
+                .textAlign(LabelTextAlign.LEFT)
+                .position(InsideLabelPosition.MIDDLE_LEFT)
+                .style(labelStyle)
+                .overflowStrategy(LabelOverflowStrategy.WRAP)
+                .build();
+
+        return this.diagramBuilderHelper.newNodeDescription()
+                .name(INHERITED_REFERENCE_ITEM_NODE)
+                .domainType(ENVIRONMENT_REFERENCE)
+                .synchronizationPolicy(SynchronizationPolicy.SYNCHRONIZED)
+                .semanticCandidatesExpression(semanticCandidateExpression)
+                .insideLabel(label)
+                .style(this.diagramBuilderHelper.newIconLabelNodeStyleDescription().build())
+                .build();
+    }
+
+    protected NodeDescription containerNodeDescription(String name, String heading, NodeDescription[] itemDescription, IColorProvider colorProvider) {
         var containerItemLabel = this.diagramBuilderHelper.newInsideLabelDescription()
-                .labelExpression("Attributes")
+                .labelExpression(heading)
                 .textAlign(LabelTextAlign.CENTER)
                 .position(InsideLabelPosition.TOP_CENTER)
-                .style(containerInsideLabelStyle)
+                .style(new DiagramBuilders()
+                        .newInsideLabelStyle()
+                        .fontSize(10)
+                        .borderSize(0)
+                        .italic(true)
+                        .headerSeparatorDisplayMode(HeaderSeparatorDisplayMode.NEVER)
+                        .withHeader(true)
+                        .showIconExpression("aql:false")
+                        .build())
                 .overflowStrategy(LabelOverflowStrategy.WRAP)
                 .build();
 
         var containerChildrenNodesLayoutStrategy = this.diagramBuilderHelper
                 .newListLayoutStrategyDescription()
-                .bottomGapExpression("10")
+                .bottomGapExpression("4")
                 .build();
 
         var nodeStyle = this.diagramBuilderHelper.newRectangularNodeStyleDescription()
@@ -182,13 +246,16 @@ public abstract class AbstractRelationsNodeDescriptionProvider extends AbstractD
                 .build();
 
         return this.diagramBuilderHelper.newNodeDescription()
-                .name(ATTRIBUTE_CONTAINER_NODE)
+                .name(name)
                 .domainType(ENTITY_ENTITY)
+                .synchronizationPolicy(SynchronizationPolicy.SYNCHRONIZED)
                 .semanticCandidatesExpression("aql:self")
-                .childrenDescriptions(attributeItemNodeDescription)
+                .childrenDescriptions(itemDescription)
+                .collapsible(false)
+                .isCollapsedByDefaultExpression("aql:false")
                 .insideLabel(containerItemLabel)
                 .defaultWidthExpression(String.valueOf(DEFAULT_ENTITY_NODE_HEIGHT))
-                .defaultHeightExpression(String.valueOf(DEFAULT_ENTITY_NODE_WIDTH))
+                .defaultHeightExpression(String.valueOf(20))
                 .style(nodeStyle)
                 .build();
     }

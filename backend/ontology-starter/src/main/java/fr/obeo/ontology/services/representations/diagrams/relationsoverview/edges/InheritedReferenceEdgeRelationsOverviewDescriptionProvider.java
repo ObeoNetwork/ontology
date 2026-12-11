@@ -64,7 +64,7 @@ public class InheritedReferenceEdgeRelationsOverviewDescriptionProvider extends 
                 .sourceExpression("aql:self.getInheritedReferenceEdgeSourceInDiagram(diagramContext)")
                 .targetExpression("aql:self.getReferenceReferencedType()")
                 .style(edgeStyle)
-                .centerLabelExpression("aql:self.name")
+                .centerLabelExpression("aql:self.getPartialReferenceLabel()")
                 .build();
     }
 
