@@ -77,6 +77,16 @@ public class DiagramJavaService {
         return entityIds;
     }
 
+    public Object getFirstSuperTypeInDiagram(Entity entity, IEditingContext editingContext, DiagramContext diagramContext) {
+        Set<String> nodeTargetObjectIds = getCurrentEntityIdsInDiagram(diagramContext);
+        return entityJavaService.getSuperEntities(entity).stream()
+                .map(identityService::getId)
+                .filter(nodeTargetObjectIds::contains)
+                .findFirst()
+                .flatMap(id -> objectSearchService.getObject(editingContext, id))
+                .orElse(null);
+    }
+
     /**
      * Returns references of all semantic elements contained in diagram.
      */

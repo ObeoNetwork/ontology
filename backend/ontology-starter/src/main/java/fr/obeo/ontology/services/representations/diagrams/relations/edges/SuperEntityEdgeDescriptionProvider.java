@@ -48,6 +48,7 @@ public class SuperEntityEdgeDescriptionProvider extends AbstractDescriptionProvi
                 .color(this.colorProvider.getColor("black"))
                 .edgeType(EdgeType.MANHATTAN)
                 .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
+                .edgeWidth(2)
                 .borderSize(0)
                 .build();
 

@@ -22,10 +22,12 @@ import org.eclipse.sirius.components.view.builder.generated.diagram.DiagramBuild
 import org.eclipse.sirius.components.view.builder.providers.IColorProvider;
 import org.eclipse.sirius.components.view.builder.providers.IEdgeDescriptionProvider;
 import org.eclipse.sirius.components.view.diagram.ArrowStyle;
+import org.eclipse.sirius.components.view.diagram.ConditionalEdgeStyle;
 import org.eclipse.sirius.components.view.diagram.DiagramDescription;
 import org.eclipse.sirius.components.view.diagram.EdgeDescription;
 import org.eclipse.sirius.components.view.diagram.EdgeStyle;
 import org.eclipse.sirius.components.view.diagram.EdgeType;
+import org.eclipse.sirius.components.view.diagram.LineStyle;
 
 /**
  * Used to create an edge representing the super entity.
@@ -48,6 +50,17 @@ public class SuperEntityEdgeRelationsOverviewDescriptionProvider extends Abstrac
                 .color(this.colorProvider.getColor("black"))
                 .edgeType(EdgeType.MANHATTAN)
                 .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
+                .edgeWidth(2)
+                .borderSize(0)
+                .build();
+
+        ConditionalEdgeStyle inheritedEdgeStyle = new DiagramBuilders().newConditionalEdgeStyle()
+                .condition("aql:self.getFirstSuperTypeInDiagram(editingContext, diagramContext) != self.supertype")
+                .color(this.colorProvider.getColor("black"))
+                .edgeType(EdgeType.MANHATTAN)
+                .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
+                .lineStyle(LineStyle.DASH)
+                .edgeWidth(2)
                 .borderSize(0)
                 .build();
 
@@ -59,9 +72,10 @@ public class SuperEntityEdgeRelationsOverviewDescriptionProvider extends Abstrac
                 .semanticCandidatesExpression("aql:editingContext.getAllEntitiesInDiagram(diagramContext)")
                 // self is the semantic element returned by semanticCandidatesExpression
                 .sourceExpression("aql:self")
-                .targetExpression("aql:self.supertype")
+                .targetExpression("aql:self.getFirstSuperTypeInDiagram(editingContext, diagramContext)")
                 .centerLabelExpression("")
                 .style(edgeStyle)
+                .conditionalStyles(inheritedEdgeStyle)
                 .build();
     }
 
