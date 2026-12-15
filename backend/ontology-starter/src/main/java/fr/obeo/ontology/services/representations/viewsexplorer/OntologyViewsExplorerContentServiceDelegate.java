@@ -30,6 +30,7 @@ import java.util.Set;
 import org.eclipse.sirius.components.core.api.IEditingContext;
 import org.eclipse.sirius.components.core.api.IObjectSearchService;
 import org.eclipse.sirius.components.diagrams.Diagram;
+import org.eclipse.sirius.components.portals.Portal;
 import org.eclipse.sirius.components.representations.IRepresentationDescription;
 import org.eclipse.sirius.components.tables.Table;
 import org.eclipse.sirius.web.application.views.viewsexplorer.services.RepresentationDescriptionType;
@@ -113,10 +114,12 @@ public class OntologyViewsExplorerContentServiceDelegate implements IViewsExplor
 
     private int getKindPriority(RepresentationKind kind) {
         int priority = 2;
-        if (Table.KIND.equals(kind.id())) {
+        if (Portal.KIND.equals(kind.id())) {
             priority = 0;
-        } else if (Diagram.KIND.equals(kind.id())) {
+        } else if (Table.KIND.equals(kind.id())) {
             priority = 1;
+        } else if (Diagram.KIND.equals(kind.id())) {
+            priority = 2;
         }
         return priority;
     }
