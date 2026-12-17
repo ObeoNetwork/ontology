@@ -18,6 +18,7 @@ import fr.obeo.ontology.ontologymm.DataSource;
 import fr.obeo.ontology.ontologymm.OntologyPackage;
 import fr.obeo.ontology.services.representations.diagrams.relationsoverview.nodes.EntityUnsynchronizedNodeDescriptionProvider;
 
+import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -384,7 +385,12 @@ public class EntityJavaService {
             return objectSearchService.getObject(editingContext, diagramContext.diagram().getTargetObjectId())
                     .filter(Entity.class::isInstance)
                     .map(Entity.class::cast)
-                    .map(diagramEntity -> createReferenceWithType(diagramEntity, "New Reference", entity))
+                    .map(diagramEntity -> {
+                        Reference newReference = createReferenceWithType(diagramEntity, "New Reference", entity);
+                        feedbackMessageService.addFeedbackMessage(
+                                new Message(MessageFormat.format("A new reference \"{0}\" has been created", this.getFullReferenceItemLabel(newReference)), MessageLevel.INFO));
+                        return newReference;
+                    })
                     .orElse(null);
         }
         return null;
