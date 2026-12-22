@@ -135,7 +135,7 @@ public class ViewExplorerTreeDescriptionProvider implements IRepresentationDescr
     private TreeItemLabelElementDescription getEntityLabelPrefix() {
         return new TreeBuilders().newTreeItemLabelFragmentDescription()
                 .labelExpression("aql:self.getEntityLabelPrefix()")
-                .style(this.getTextStyleByName(ViewOntologyPaletteFactory.BLUE_BOLD_TEXT_STYLE_NAME))
+                .style(this.getTextStyleByName(ViewOntologyPaletteFactory.ENTITY_LEVEL_TEXT_STYLE_NAME))
                 .build();
     }
 

@@ -17,7 +17,6 @@ import fr.obeo.ontology.services.representations.diagrams.AbstractRelationsNodeD
 import java.util.Objects;
 
 import org.eclipse.sirius.components.view.builder.IViewDiagramElementFinder;
-import org.eclipse.sirius.components.view.builder.generated.diagram.DiagramBuilders;
 import org.eclipse.sirius.components.view.builder.providers.IColorProvider;
 import org.eclipse.sirius.components.view.diagram.DiagramDescription;
 import org.eclipse.sirius.components.view.diagram.NodeDescription;
@@ -33,9 +32,6 @@ public class EntitySynchronizedNodeDescriptionProvider extends AbstractRelations
     public static final String ENTITY_SYNCHRONIZED_NODE_NAME = "SynchronizedEntityNode";
 
     private final IColorProvider colorProvider;
-
-    private final DiagramBuilders diagramBuilderHelper = new DiagramBuilders();
-
 
     public EntitySynchronizedNodeDescriptionProvider(IColorProvider colorProvider) {
         this.colorProvider = Objects.requireNonNull(colorProvider);
@@ -53,14 +49,9 @@ public class EntitySynchronizedNodeDescriptionProvider extends AbstractRelations
 
         var entityNodePalette = this.createEntityNodePaletteBuilder().build();
 
-        return this.diagramBuilderHelper.newNodeDescription()
+        return this.entityNodeDescriptionBuilder(this.colorProvider, SynchronizationPolicy.SYNCHRONIZED)
                 .name(ENTITY_SYNCHRONIZED_NODE_NAME)
-                .domainType(ENTITY_ENTITY)
                 .semanticCandidatesExpression("aql:self.getEntitiesRelatedToEntityReferences()")
-                .synchronizationPolicy(SynchronizationPolicy.SYNCHRONIZED)
-                .style(this.entityRectangularNodeStyleDescription(this.colorProvider))
-                .insideLabel(this.entityInsideLabelDescription())
-                .conditionalStyles(this.mainEntityConditionalNodeStyle(this.colorProvider))
                 .defaultWidthExpression(String.valueOf(DEFAULT_ENTITY_NODE_HEIGHT))
                 .defaultHeightExpression(String.valueOf(DEFAULT_ENTITY_NODE_WIDTH))
                 .palette(entityNodePalette)

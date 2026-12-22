@@ -56,13 +56,9 @@ public class EntityUnsynchronizedNodeDescriptionProvider extends AbstractRelatio
         referencesContainerNodeDescription.setPreconditionExpression(
                 "aql:self.getInheritedReferencesNotDisplayedBySuperEntityNode(diagramContext)->concat(self.getDirectReferencesNotDisplayedAsEdge(diagramContext))->notEmpty()");
 
-        return this.diagramBuilderHelper.newNodeDescription()
+        return this.entityNodeDescriptionBuilder(this.colorProvider, SynchronizationPolicy.UNSYNCHRONIZED)
                 .name(ENTITY_UNSYNCHRONIZED_NODE_NAME)
-                .domainType(ENTITY_ENTITY)
                 .semanticCandidatesExpression("aql:editingContext.getAllEntitiesInDiagram(diagramContext)")
-                .synchronizationPolicy(SynchronizationPolicy.UNSYNCHRONIZED)
-                .style(this.entityRectangularNodeStyleDescription(this.colorProvider))
-                .insideLabel(this.entityInsideLabelDescription())
                 .defaultWidthExpression(String.valueOf(DEFAULT_ENTITY_NODE_HEIGHT))
                 .defaultHeightExpression(String.valueOf(DEFAULT_ENTITY_NODE_WIDTH))
                 .isCollapsedByDefaultExpression("aql:false")

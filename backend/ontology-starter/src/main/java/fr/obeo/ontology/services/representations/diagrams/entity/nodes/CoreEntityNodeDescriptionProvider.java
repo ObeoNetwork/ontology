@@ -14,6 +14,8 @@ package fr.obeo.ontology.services.representations.diagrams.entity.nodes;
 
 import static fr.obeo.ontology.services.representations.diagrams.entity.nodes.LevelContainerEntityNodeDescriptionProvider.CONTAINER_NODE_LEVEL_NAME;
 
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
+
 import java.util.Objects;
 
 import org.eclipse.sirius.components.view.builder.IViewDiagramElementFinder;
@@ -40,10 +42,10 @@ public class CoreEntityNodeDescriptionProvider extends AbstractNodeDescriptionPr
 
     @Override
     public NodeDescription create() {
-        NodeDescription borderNodeDescription = this.createBorderNodeDescription(0);
+        NodeDescription borderNodeDescription = this.createBorderNodeDescription(0, this.colorProvider);
         RectangularNodeStyleDescription rectangularNodeStyleDescription = new DiagramBuilders().newRectangularNodeStyleDescription()
-                .background(this.colorProvider.getColor(BACKGROUND_COLOR))
-                .borderColor(this.colorProvider.getColor(BORDER_COLOR))
+                .background(this.colorProvider.getColor(ViewOntologyPaletteFactory.CORE_BACKGROUND))
+                .borderColor(this.colorProvider.getColor(ViewOntologyPaletteFactory.CORE_STROKE))
                 .borderSize(3)
                 .childrenLayoutStrategy(new DiagramBuilders().newFreeFormLayoutStrategyDescription()
                         .onEastAtCreationBorderNodes(borderNodeDescription)
@@ -52,7 +54,10 @@ public class CoreEntityNodeDescriptionProvider extends AbstractNodeDescriptionPr
 
         InsideLabelDescription insideLabelDescription = new DiagramBuilders().newInsideLabelDescription()
                 .labelExpression("aql:self.name")
-                .style(new DiagramBuilders().newInsideLabelStyle().borderSize(0).build())
+                .style(new DiagramBuilders().newInsideLabelStyle()
+                        .labelColor(this.colorProvider.getColor(ViewOntologyPaletteFactory.CORE_TEXT))
+                        .borderSize(0)
+                        .build())
                 .build();
 
         return new DiagramBuilders().newNodeDescription()

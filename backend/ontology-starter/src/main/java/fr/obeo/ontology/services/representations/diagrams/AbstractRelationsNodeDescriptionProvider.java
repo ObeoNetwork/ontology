@@ -12,19 +12,24 @@
  *******************************************************************************/
 package fr.obeo.ontology.services.representations.diagrams;
 
+import fr.obeo.ontology.services.representations.providers.EntityColors;
 import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
+import java.util.ArrayList;
+
 import org.eclipse.sirius.components.view.builder.generated.diagram.DiagramBuilders;
+import org.eclipse.sirius.components.view.builder.generated.diagram.NodeDescriptionBuilder;
 import org.eclipse.sirius.components.view.builder.generated.diagram.NodePaletteBuilder;
 import org.eclipse.sirius.components.view.builder.generated.view.ChangeContextBuilder;
 import org.eclipse.sirius.components.view.builder.generated.view.ViewBuilders;
 import org.eclipse.sirius.components.view.builder.providers.IColorProvider;
 import org.eclipse.sirius.components.view.builder.providers.INodeDescriptionProvider;
+import org.eclipse.sirius.components.view.diagram.ConditionalInsideLabelStyle;
 import org.eclipse.sirius.components.view.diagram.ConditionalNodeStyle;
 import org.eclipse.sirius.components.view.diagram.DeleteTool;
 import org.eclipse.sirius.components.view.diagram.HeaderSeparatorDisplayMode;
-import org.eclipse.sirius.components.view.diagram.InsideLabelDescription;
 import org.eclipse.sirius.components.view.diagram.InsideLabelPosition;
+import org.eclipse.sirius.components.view.diagram.InsideLabelStyle;
 import org.eclipse.sirius.components.view.diagram.LabelOverflowStrategy;
 import org.eclipse.sirius.components.view.diagram.LabelTextAlign;
 import org.eclipse.sirius.components.view.diagram.NodeDescription;
@@ -81,50 +86,67 @@ public abstract class AbstractRelationsNodeDescriptionProvider extends AbstractD
                 .build();
     }
 
-    protected InsideLabelDescription entityInsideLabelDescription() {
-        var insideLabelStyle = this.diagramBuilderHelper.newInsideLabelStyle()
+    public NodeDescriptionBuilder entityNodeDescriptionBuilder(IColorProvider colorProvider, SynchronizationPolicy policy) {
+        var nodeStyles = new ArrayList<ConditionalNodeStyle>();
+        var labelStyles = new ArrayList<ConditionalInsideLabelStyle>();
+        var levels = ViewOntologyPaletteFactory.ENTITY_COLORS;
+        // The last palette entry also covers deeper hierarchies in imported models.
+        for (int level = 0; level < levels.size() - 1; level++) {
+            var colors = levels.get(level);
+            String condition = "aql:self.getEntityLevel() = " + level;
+            if (policy == SynchronizationPolicy.SYNCHRONIZED) {
+                nodeStyles.add(this.conditionalEntityStyle(colorProvider, colors, condition + " and self.isMainEntity(diagramContext)", true));
+            }
+            nodeStyles.add(this.conditionalEntityStyle(colorProvider, colors, condition, false));
+            labelStyles.add(this.diagramBuilderHelper.newConditionalInsideLabelStyle()
+                    .condition(condition)
+                    .style(this.entityLabelStyle(colorProvider, colors))
+                    .build());
+        }
+        if (policy == SynchronizationPolicy.SYNCHRONIZED) {
+            nodeStyles.add(this.conditionalEntityStyle(colorProvider, levels.getLast(), "aql:self.isMainEntity(diagramContext)", true));
+        }
+        return this.diagramBuilderHelper.newNodeDescription()
+                .domainType(ENTITY_ENTITY)
+                .synchronizationPolicy(policy)
+                .insideLabel(this.diagramBuilderHelper.newInsideLabelDescription()
+                        .labelExpression("aql:self.name")
+                        .style(this.entityLabelStyle(colorProvider, levels.getLast()))
+                        .conditionalStyles(labelStyles.toArray(ConditionalInsideLabelStyle[]::new))
+                        .position(InsideLabelPosition.TOP_CENTER)
+                        .textAlign(LabelTextAlign.CENTER)
+                        .overflowStrategy(LabelOverflowStrategy.WRAP)
+                        .build())
+                .style(this.entityStyle(colorProvider, levels.getLast(), false))
+                .conditionalStyles(nodeStyles.toArray(ConditionalNodeStyle[]::new));
+    }
+
+    private InsideLabelStyle entityLabelStyle(IColorProvider colorProvider, EntityColors colors) {
+        return this.diagramBuilderHelper.newInsideLabelStyle()
+                .labelColor(colorProvider.getColor(colors.text()))
                 .borderSize(0)
                 .headerSeparatorDisplayMode(HeaderSeparatorDisplayMode.IF_CHILDREN)
                 .withHeader(true)
                 .build();
+    }
 
-        return this.diagramBuilderHelper.newInsideLabelDescription()
-                .labelExpression("aql:self.name")
-                .style(insideLabelStyle)
-                .position(InsideLabelPosition.TOP_CENTER)
-                .textAlign(LabelTextAlign.CENTER)
-                .overflowStrategy(LabelOverflowStrategy.WRAP)
+    private ConditionalNodeStyle conditionalEntityStyle(IColorProvider colorProvider, EntityColors colors, String condition, boolean mainEntity) {
+        return this.diagramBuilderHelper.newConditionalNodeStyle()
+                .condition(condition)
+                .style(this.entityStyle(colorProvider, colors, mainEntity))
                 .build();
     }
 
-    protected ConditionalNodeStyle mainEntityConditionalNodeStyle(IColorProvider colorProvider) {
-        var entityLayoutChildrenNodesLayoutStrategy = this.diagramBuilderHelper
-                .newListLayoutStrategyDescription()
-                .topGapExpression("2")
-                .build();
-
-        RectangularNodeStyleDescription mainEntityRectangularNodeStyleDescription = diagramBuilderHelper.newRectangularNodeStyleDescription()
-                .background(colorProvider.getColor(ViewOntologyPaletteFactory.BLUE_GREY))
-                .borderSize(2)
-                .childrenLayoutStrategy(entityLayoutChildrenNodesLayoutStrategy)
-                .build();
-
-        return this.diagramBuilderHelper
-                .newConditionalNodeStyle()
-                .condition("aql:self.isMainEntity(diagramContext)")
-                .style(mainEntityRectangularNodeStyleDescription)
-                .build();
-    }
-
-    protected RectangularNodeStyleDescription entityRectangularNodeStyleDescription(IColorProvider colorProvider) {
-        var entityLayoutChildrenNodesLayoutStrategy = this.diagramBuilderHelper
-                .newListLayoutStrategyDescription()
-                .build();
-
+    private RectangularNodeStyleDescription entityStyle(IColorProvider colorProvider, EntityColors colors, boolean mainEntity) {
+        var layout = this.diagramBuilderHelper.newListLayoutStrategyDescription();
+        if (mainEntity) {
+            layout.topGapExpression("2");
+        }
         return this.diagramBuilderHelper.newRectangularNodeStyleDescription()
-                .background(colorProvider.getColor(BACKGROUND_COLOR))
-                .borderSize(1)
-                .childrenLayoutStrategy(entityLayoutChildrenNodesLayoutStrategy)
+                .background(colorProvider.getColor(colors.background()))
+                .borderColor(colorProvider.getColor(colors.stroke()))
+                .borderSize(mainEntity ? 3 : 1)
+                .childrenLayoutStrategy(layout.build())
                 .build();
     }
 

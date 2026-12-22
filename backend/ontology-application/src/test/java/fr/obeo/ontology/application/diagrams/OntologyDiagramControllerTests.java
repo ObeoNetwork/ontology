@@ -27,6 +27,8 @@ import java.util.function.Consumer;
 import org.assertj.core.api.Assertions;
 import org.eclipse.sirius.components.collaborative.diagrams.dto.DiagramRefreshedEventPayload;
 import org.eclipse.sirius.components.collaborative.dto.CreateRepresentationInput;
+import org.eclipse.sirius.components.diagrams.Node;
+import org.eclipse.sirius.components.diagrams.RectangularNodeStyle;
 import org.eclipse.sirius.components.diagrams.tests.navigation.DiagramNavigator;
 import org.eclipse.sirius.components.graphql.tests.api.GraphQLSubscriptionResult;
 import org.eclipse.sirius.web.tests.services.api.IGivenCreatedDiagramSubscription;
@@ -50,6 +52,8 @@ import reactor.test.StepVerifier;
 public class OntologyDiagramControllerTests extends AbstractIntegrationTests {
 
     private static final String MISSING_DIAGRAM = "Missing diagram";
+
+    private static final String LINK_COLOR = "#9EA9B1";
 
     @Autowired
     private IGivenInitialServerState givenInitialServerState;
@@ -82,12 +86,18 @@ public class OntologyDiagramControllerTests extends AbstractIntegrationTests {
                 .ifPresentOrElse(diagram -> {
                     Assertions.assertThat(diagram.getNodes().size()).isEqualTo(4);
                     Assertions.assertThat(diagram.getEdges().size()).isEqualTo(7);
-                    var entityRootNode = new DiagramNavigator(diagram).nodeWithLabel("Entity Root").getNode();
+                    var navigator = new DiagramNavigator(diagram);
+                    var entityRootNode = navigator.nodeWithLabel("Entity Root").getNode();
                     assertThat(entityRootNode.getBorderNodes()).hasSize(1);
+                    this.assertNodeColors(entityRootNode, "#F8FAFC", "#163B45", "#163B45");
+                    this.assertLevelColors(navigator.nodeWithLabel("Level 1").getNode(), "#D9EDE8", "#347D72");
+                    this.assertLevelColors(navigator.nodeWithLabel("Level 2").getNode(), "#E0EBF6", "#507DA8");
+                    this.assertLevelColors(navigator.nodeWithLabel("Level 3").getNode(), "#EAE4F5", "#8063A6");
+                    assertThat(diagram.getEdges()).allSatisfy(edge -> assertThat(edge.getStyle().getColor()).isEqualTo(LINK_COLOR));
 
-                    var entity1_1_1Node = new DiagramNavigator(diagram).nodeWithLabel("Entity level 1.1.1").getNode();
-                    var entity1_1_2Node = new DiagramNavigator(diagram).nodeWithLabel("Entity level 1.1.2").getNode();
-                    var entity1_2_1Node = new DiagramNavigator(diagram).nodeWithLabel("Entity level 1.2.1").getNode();
+                    var entity1_1_1Node = navigator.nodeWithLabel("Entity level 1.1.1").getNode();
+                    var entity1_1_2Node = navigator.nodeWithLabel("Entity level 1.1.2").getNode();
+                    var entity1_2_1Node = navigator.nodeWithLabel("Entity level 1.2.1").getNode();
 
                     assertThat(diagram.getLayoutData().nodeLayoutData().get(entity1_1_1Node.getId()).position().x()).isEqualTo(25);
                     assertThat(diagram.getLayoutData().nodeLayoutData().get(entity1_1_1Node.getId()).position().y()).isEqualTo(85);
@@ -100,5 +110,21 @@ public class OntologyDiagramControllerTests extends AbstractIntegrationTests {
                 .consumeNextWith(initialDiagramContentConsumer)
                 .thenCancel()
                 .verify(Duration.ofSeconds(10));
+    }
+
+    private void assertLevelColors(Node container, String background, String foreground) {
+        this.assertNodeColors(container, "#F8FAFC", "#DAE0E4", "#7A858C");
+        assertThat(container.getChildNodes()).isNotEmpty().allSatisfy(node -> this.assertNodeColors(node, background, foreground, foreground));
+    }
+
+    private void assertNodeColors(Node node, String background, String stroke, String text) {
+        assertThat(node.getStyle()).isInstanceOfSatisfying(RectangularNodeStyle.class, style -> {
+            assertThat(style.getBackground()).isEqualTo(background);
+            assertThat(style.getBorderColor()).isEqualTo(stroke);
+            assertThat(style.getBorderSize()).isPositive();
+        });
+        assertThat(node.getInsideLabel().getStyle().getColor()).isEqualTo(text);
+        assertThat(node.getBorderNodes()).allSatisfy(anchor -> assertThat(anchor.getStyle())
+                .isInstanceOfSatisfying(RectangularNodeStyle.class, style -> assertThat(style.getBorderColor()).isEqualTo(LINK_COLOR)));
     }
 }

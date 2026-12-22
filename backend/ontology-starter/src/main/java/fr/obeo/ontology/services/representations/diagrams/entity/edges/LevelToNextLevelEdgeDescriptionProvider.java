@@ -15,6 +15,7 @@ package fr.obeo.ontology.services.representations.diagrams.entity.edges;
 import static fr.obeo.ontology.services.representations.diagrams.entity.nodes.LevelContainerEntityNodeDescriptionProvider.CONTAINER_NODE_LEVEL_NAME;
 
 import fr.obeo.ontology.services.representations.diagrams.AbstractDescriptionProvider;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import org.eclipse.sirius.components.view.builder.IViewDiagramElementFinder;
 import org.eclipse.sirius.components.view.builder.generated.diagram.DiagramBuilders;
@@ -43,7 +44,7 @@ public class LevelToNextLevelEdgeDescriptionProvider extends AbstractDescription
     @Override
     public EdgeDescription create() {
         EdgeStyle edgeStyle = new DiagramBuilders().newEdgeStyle()
-                .color(this.colorProvider.getColor(BORDER_COLOR))
+                .color(this.colorProvider.getColor(ViewOntologyPaletteFactory.LINK_LIGHT))
                 .edgeType(EdgeType.OBLIQUE)
                 .build();
         return new DiagramBuilders().newEdgeDescription()
