@@ -13,12 +13,13 @@
 package fr.obeo.ontology.services.representations.diagrams.entity.nodes;
 
 import fr.obeo.ontology.services.representations.diagrams.AbstractDescriptionProvider;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import org.eclipse.sirius.components.view.builder.generated.diagram.DiagramBuilders;
 import org.eclipse.sirius.components.view.builder.generated.view.ChangeContextBuilder;
+import org.eclipse.sirius.components.view.builder.providers.IColorProvider;
 import org.eclipse.sirius.components.view.builder.providers.INodeDescriptionProvider;
 import org.eclipse.sirius.components.view.diagram.EdgeTool;
-import org.eclipse.sirius.components.view.diagram.ImageNodeStyleDescription;
 import org.eclipse.sirius.components.view.diagram.NodeDescription;
 import org.eclipse.sirius.components.view.diagram.NodePalette;
 import org.eclipse.sirius.components.view.diagram.UserResizableDirection;
@@ -58,19 +59,21 @@ public abstract class AbstractNodeDescriptionProvider extends AbstractDescriptio
                 .build();
     }
 
-    protected NodeDescription createBorderNodeDescription(int level) {
-        ImageNodeStyleDescription imageNodeStyleDescription = new DiagramBuilders().newImageNodeStyleDescription()
-                .shape("/customImages/blueRing.svg")
-                .borderSize(0)
+    protected NodeDescription createBorderNodeDescription(int level, IColorProvider colorProvider) {
+        var ringStyle = new DiagramBuilders().newRectangularNodeStyleDescription()
+                .background(colorProvider.getColor(BACKGROUND_COLOR))
+                .borderColor(colorProvider.getColor(ViewOntologyPaletteFactory.LINK_LIGHT))
+                .borderRadius(BORDER_NODE_SIZE / 2)
+                .borderSize(3)
                 .build();
 
         return new DiagramBuilders().newNodeDescription()
                 .name("BorderNodeLevel" + level)
                 .domainType(ENTITY_ENTITY)
                 .semanticCandidatesExpression(AQL_SELF)
-                .style(imageNodeStyleDescription)
-                .defaultHeightExpression("20")
-                .defaultWidthExpression("20")
+                .style(ringStyle)
+                .defaultHeightExpression(String.valueOf(BORDER_NODE_SIZE))
+                .defaultWidthExpression(String.valueOf(BORDER_NODE_SIZE))
                 .keepAspectRatio(true)
                 .userResizable(UserResizableDirection.NONE)
                 .build();

@@ -18,6 +18,7 @@ import fr.obeo.ontology.ontologymm.DataSource;
 import fr.obeo.ontology.ontologymm.OntologyFactory;
 import fr.obeo.ontology.ontologymm.OrganizationInformation;
 import fr.obeo.ontology.services.representations.EntityJavaService;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -86,6 +87,8 @@ public class ExplorerJavaService {
     private final IProjectSemanticDataSearchService projectSemanticDataSearchService;
 
     private final EntityJavaService entityJavaService;
+
+    private final ViewOntologyPaletteFactory paletteFactory = new ViewOntologyPaletteFactory();
 
     private final IURLParser urlParser;
 
@@ -455,10 +458,9 @@ public class ExplorerJavaService {
 //        return object instanceof EntityTreeItemElement;
 //    }
 
-//    public int getEntityLevel(EntityTreeItemElement entityTreeItemElement) {
-//        Entity entity = entityTreeItemElement.getEntity();
-//        return this.entityJavaService.getEntityLevel(entity);
-//    }
+    public String getEntityLabelPrefixColor(Entity entity) {
+        return this.paletteFactory.getEntityTextColor(this.entityJavaService.getEntityLevel(entity));
+    }
 
     public String getEntityLabelPrefix(Entity entity) {
         int entityLevel = entityJavaService.getEntityLevel(entity);

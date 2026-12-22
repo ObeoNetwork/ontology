@@ -12,6 +12,8 @@
  *******************************************************************************/
 package fr.obeo.ontology.services.representations.diagrams.entity.nodes;
 
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
+
 import java.util.Objects;
 
 import org.eclipse.sirius.components.view.builder.IViewDiagramElementFinder;
@@ -45,7 +47,8 @@ public class LevelContainerEntityNodeDescriptionProvider extends AbstractNodeDes
     @Override
     public NodeDescription create() {
         RectangularNodeStyleDescription rectangularNodeStyleDescription = new DiagramBuilders().newRectangularNodeStyleDescription()
-                .background(this.colorProvider.getColor(BACKGROUND_COLOR))
+                .background(this.colorProvider.getColor(ViewOntologyPaletteFactory.LEVEL_CONTAINER_BACKGROUND))
+                .borderColor(this.colorProvider.getColor(ViewOntologyPaletteFactory.LEVEL_CONTAINER_STROKE))
                 .borderSize(3)
                 .childrenLayoutStrategy(new DiagramBuilders().newFreeFormLayoutStrategyDescription()
                         .build())
@@ -54,6 +57,7 @@ public class LevelContainerEntityNodeDescriptionProvider extends AbstractNodeDes
         InsideLabelDescription insideLabelDescription = new DiagramBuilders().newInsideLabelDescription()
                 .labelExpression("Level " + this.level)
                 .style(new DiagramBuilders().newInsideLabelStyle()
+                        .labelColor(this.colorProvider.getColor(ViewOntologyPaletteFactory.LEVEL_CONTAINER_TEXT))
                         .withHeader(true)
                         .headerSeparatorDisplayMode(HeaderSeparatorDisplayMode.ALWAYS)
                         .borderSize(0)
@@ -66,15 +70,16 @@ public class LevelContainerEntityNodeDescriptionProvider extends AbstractNodeDes
                 .semanticCandidatesExpression("aql:self")
                 .style(rectangularNodeStyleDescription)
                 .insideLabel(insideLabelDescription)
-                .childrenDescriptions(this.createEntityNodeDescription(this.level))
+                .childrenDescriptions(this.createEntityNodeDescription())
                 .build();
     }
 
-    private NodeDescription createEntityNodeDescription(int entityLevel) {
-        NodeDescription borderNodeDescription = this.createBorderNodeDescription(entityLevel);
+    private NodeDescription createEntityNodeDescription() {
+        var colors = ViewOntologyPaletteFactory.ENTITY_COLORS.get(this.level);
+        NodeDescription borderNodeDescription = this.createBorderNodeDescription(this.level, this.colorProvider);
         RectangularNodeStyleDescription rectangularNodeStyleDescription = new DiagramBuilders().newRectangularNodeStyleDescription()
-                .background(this.colorProvider.getColor(BACKGROUND_COLOR))
-                .borderColor(this.colorProvider.getColor(BORDER_COLOR))
+                .background(this.colorProvider.getColor(colors.background()))
+                .borderColor(this.colorProvider.getColor(colors.stroke()))
                 .childrenLayoutStrategy(new DiagramBuilders().newFreeFormLayoutStrategyDescription()
                         .onWestAtCreationBorderNodes(borderNodeDescription)
                         .build())
@@ -82,19 +87,22 @@ public class LevelContainerEntityNodeDescriptionProvider extends AbstractNodeDes
 
         InsideLabelDescription insideLabelDescription = new DiagramBuilders().newInsideLabelDescription()
                 .labelExpression("aql:self.name")
-                .style(new DiagramBuilders().newInsideLabelStyle().borderSize(0).build())
+                .style(new DiagramBuilders().newInsideLabelStyle()
+                        .labelColor(this.colorProvider.getColor(colors.text()))
+                        .borderSize(0)
+                        .build())
                 .build();
 
         return new DiagramBuilders().newNodeDescription()
-                .name(ENTITY_NODE_LEVEL_NAME + entityLevel)
+                .name(ENTITY_NODE_LEVEL_NAME + this.level)
                 .domainType(ENTITY_ENTITY)
-                .semanticCandidatesExpression(String.format("aql:self.getEntitiesOfLevel(%s)", entityLevel))
+                .semanticCandidatesExpression(String.format("aql:self.getEntitiesOfLevel(%s)", this.level))
                 .style(rectangularNodeStyleDescription)
                 .borderNodesDescriptions(borderNodeDescription)
                 .insideLabel(insideLabelDescription)
                 .defaultWidthExpression(String.valueOf(DEFAULT_NODE_WIDTH))
                 .defaultHeightExpression(String.valueOf(DEFAULT_NODE_HEIGHT))
-                .palette(this.createEntityNodePalette(entityLevel))
+                .palette(this.createEntityNodePalette(this.level))
                 .build();
     }
 

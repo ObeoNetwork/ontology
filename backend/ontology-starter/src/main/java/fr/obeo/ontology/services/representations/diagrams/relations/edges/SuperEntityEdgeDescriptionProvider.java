@@ -14,6 +14,7 @@ package fr.obeo.ontology.services.representations.diagrams.relations.edges;
 
 import fr.obeo.ontology.services.representations.diagrams.AbstractDescriptionProvider;
 import fr.obeo.ontology.services.representations.diagrams.relations.nodes.EntitySynchronizedNodeDescriptionProvider;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import java.util.Objects;
 
@@ -45,10 +46,9 @@ public class SuperEntityEdgeDescriptionProvider extends AbstractDescriptionProvi
     @Override
     public EdgeDescription create() {
         EdgeStyle edgeStyle = new DiagramBuilders().newEdgeStyle()
-                .color(this.colorProvider.getColor("black"))
+                .color(this.colorProvider.getColor(ViewOntologyPaletteFactory.LINK_LIGHT))
                 .edgeType(EdgeType.MANHATTAN)
                 .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
-                .edgeWidth(2)
                 .borderSize(0)
                 .build();
 

@@ -14,6 +14,7 @@ package fr.obeo.ontology.services.representations.diagrams.relationsoverview.edg
 
 import fr.obeo.ontology.services.representations.diagrams.AbstractDescriptionProvider;
 import fr.obeo.ontology.services.representations.diagrams.relationsoverview.nodes.EntityUnsynchronizedNodeDescriptionProvider;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import java.util.Objects;
 
@@ -47,20 +48,18 @@ public class SuperEntityEdgeRelationsOverviewDescriptionProvider extends Abstrac
     @Override
     public EdgeDescription create() {
         EdgeStyle edgeStyle = new DiagramBuilders().newEdgeStyle()
-                .color(this.colorProvider.getColor("black"))
+                .color(this.colorProvider.getColor(ViewOntologyPaletteFactory.LINK_LIGHT))
                 .edgeType(EdgeType.MANHATTAN)
                 .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
-                .edgeWidth(2)
                 .borderSize(0)
                 .build();
 
         ConditionalEdgeStyle inheritedEdgeStyle = new DiagramBuilders().newConditionalEdgeStyle()
                 .condition("aql:self.getFirstSuperTypeInDiagram(editingContext, diagramContext) != self.supertype")
-                .color(this.colorProvider.getColor("black"))
+                .color(this.colorProvider.getColor(ViewOntologyPaletteFactory.LINK_LIGHT))
                 .edgeType(EdgeType.MANHATTAN)
                 .targetArrowStyle(ArrowStyle.INPUT_CLOSED_ARROW)
                 .lineStyle(LineStyle.DASH)
-                .edgeWidth(2)
                 .borderSize(0)
                 .build();
 

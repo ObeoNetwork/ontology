@@ -13,6 +13,7 @@
 package fr.obeo.ontology.application.diagrams;
 
 import fr.obeo.ontology.services.representations.providers.ViewDiagramDescriptionProvider;
+import fr.obeo.ontology.services.representations.providers.ViewOntologyPaletteFactory;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -56,8 +57,8 @@ public class OntologyDiagramDescriptionProvider implements IEditingContextProces
     private View createView() {
         View createdView = new ViewBuilder()
                 .build();
+        createdView.getColorPalettes().addAll(new ViewOntologyPaletteFactory().createColorPalettes());
         createdView.getDescriptions().add(new ViewDiagramDescriptionProvider().create(new DefaultColorProvider(createdView)));
-//        new ViewDiagramDescriptionFactory(view).addRepresentationDescription();
         this.diagramDescription = createdView.getDescriptions().stream()
                 .filter(representationDescription -> representationDescription.getName().equals(ViewDiagramDescriptionProvider.ONTOLOGY_DIAGRAM_NAME))
                 .map(DiagramDescription.class::cast)
